@@ -1,0 +1,32 @@
+name: Build and core checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: swift --version
+      - name: Core behavior checks
+        run: /bin/bash scripts/check.sh
+      - name: Build and verify signed app
+        run: /bin/bash scripts/build-app.sh
+      - name: Package app with executable permissions preserved
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent "dist/Mac Toolbox.app" "dist/MacToolbox-ci-$(uname -m).zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MacToolbox-ci
+          path: dist/*.zip
+          if-no-files-found: error
