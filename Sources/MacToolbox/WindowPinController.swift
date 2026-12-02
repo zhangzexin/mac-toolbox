@@ -21,18 +21,18 @@ import AppKit
             let value = (note.userInfo?["enabled"] as? NSNumber)?.boolValue
             let pid = (note.object as? String).flatMap(Int32.init)
             Task { @MainActor [weak self] in
-                guard let self, let token, let pid, let request = requests[token], request.pid == pid else { return }
-                requests.removeValue(forKey: token)?.continuation.resume(returning: value)
+                guard let self, let token, let pid, let request = self.requests[token], request.pid == pid else { return }
+                self.requests.removeValue(forKey: token)?.continuation.resume(returning: value)
             }
         })
         observers.append(center.addObserver(forName: .init("local.zexin.MacToolbox.WindowBridge.Ready"), object: nil, queue: .main) { [weak self] note in
             let pid = (note.object as? String).flatMap(Int32.init)
             Task { @MainActor [weak self] in
-                guard let self, let pid, sessions[pid] != nil else { return }
-                readyVersions[pid, default: 0] += 1
-                applied.removeValue(forKey: pid)
-                unsupportedPIDs.remove(pid)
-                schedule(pid: pid)
+                guard let self, let pid, self.sessions[pid] != nil else { return }
+                self.readyVersions[pid, default: 0] += 1
+                self.applied.removeValue(forKey: pid)
+                self.unsupportedPIDs.remove(pid)
+                self.schedule(pid: pid)
             }
         })
     }

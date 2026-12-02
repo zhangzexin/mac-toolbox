@@ -166,13 +166,7 @@ private final class RecordingProgress: @unchecked Sendable {
         timer = nil
         session.output.fileHandleForReading.readabilityHandler = nil
         onChange?()
-        let asset = AVURLAsset(url: session.file)
-        var usable = false
-        do {
-            let duration = try await asset.load(.duration)
-            let tracks = try await asset.loadTracks(withMediaType: .video)
-            usable = !tracks.isEmpty && duration.seconds.isFinite && duration.seconds > 0
-        } catch { }
+        let usable = await Self.isUsableRecording(at: session.file)
         guard self.session?.id == id else { return }
         if usable {
             lastRecording = session.file
@@ -191,5 +185,16 @@ private final class RecordingProgress: @unchecked Sendable {
         self.session = nil
         phase = .idle
         onChange?()
+    }
+
+    // Older SDKs do not make AVAssetTrack Sendable. Keep AVFoundation objects
+    // in a nonisolated async context and return only a value to the main actor.
+    private nonisolated static func isUsableRecording(at file: URL) async -> Bool {
+        let asset = AVURLAsset(url: file)
+        do {
+            let duration = try await asset.load(.duration)
+            let tracks = try await asset.loadTracks(withMediaType: .video)
+            return !tracks.isEmpty && duration.seconds.isFinite && duration.seconds > 0
+        } catch { return false }
     }
 }
