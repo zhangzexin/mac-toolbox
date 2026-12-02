@@ -148,7 +148,7 @@ import ToolboxCore
         process.terminationHandler = { [weak self] child in
             let pid = child.processIdentifier
             let code = child.terminationStatus
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
                 guard let self, self.mirrors[serial]?.processIdentifier == pid else { return }
                 self.mirrors.removeValue(forKey: serial)
                 self.occupied.remove(serial)

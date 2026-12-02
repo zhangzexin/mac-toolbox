@@ -74,11 +74,13 @@ import Darwin
                     let count = buffer.withUnsafeMutableBytes { Darwin.read(descriptor, $0.baseAddress, $0.count) }
                     if count > 0 {
                         let data = Data(buffer.prefix(count))
-                        DispatchQueue.main.async { self?.receive(data, id: id) }
+                        // Recapture at each hop so Swift 6.1 does not transfer
+                        // the reader closure's mutable weak-reference storage.
+                        DispatchQueue.main.async { [weak self] in self?.receive(data, id: id) }
                     } else if count < 0 && errno == EINTR { continue }
                     else { break }
                 }
-                DispatchQueue.main.async {
+                DispatchQueue.main.async { [weak self] in
                     self?.connectionEnded(id: id, message: "手机连接服务已断开，正在重试…")
                 }
             }

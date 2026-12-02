@@ -18,8 +18,10 @@
 
 当前安装包为 **arm64**，部署目标 macOS 13+；其他架构可尝试源码构建。应用为 ad-hoc 签名，**没有 Apple Developer ID 签名或公证**。核对发布页 SHA-256 后，如首次打开被拦截，按 [Apple 官方说明](https://support.apple.com/en-us/102445) 到“系统设置 → 隐私与安全性”选择“仍要打开”。不要为安装而关闭整个系统的安全检查。
 
+将安装包和同一发布版本的 `SHA256SUMS.txt` 下载到同一目录后，可执行：
+
 ```sh
-shasum -a 256 MacToolbox-1.3.0-macOS-arm64.zip
+shasum -a 256 -c SHA256SUMS.txt
 ```
 
 点击顶部的四格图标，可以控制：
