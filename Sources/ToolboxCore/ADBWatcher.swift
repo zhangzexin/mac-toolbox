@@ -64,7 +64,7 @@ import Darwin
             // this reader is draining the old one after stop/reconnect.
             let descriptor = dup(handle.fileDescriptor)
             guard descriptor >= 0 else {
-                connectionEnded(id: id, message: "暂时无法读取手机连接，正在重试…")
+                connectionEnded(id: id, message: "Could not read the phone connection. Retrying…")
                 return
             }
             ioQueue.async { [weak self] in
@@ -81,10 +81,10 @@ import Darwin
                     else { break }
                 }
                 DispatchQueue.main.async { [weak self] in
-                    self?.connectionEnded(id: id, message: "手机连接服务已断开，正在重试…")
+                    self?.connectionEnded(id: id, message: "Phone connection service ended. Retrying…")
                 }
             }
-        } catch { connectionEnded(id: id, message: "暂时无法连接手机，正在重试…") }
+        } catch { connectionEnded(id: id, message: "Could not connect to the phone. Retrying…") }
     }
 
     private func receive(_ data: Data, id: UUID) {
@@ -94,7 +94,7 @@ import Darwin
                 guard connectionID == id else { return }
                 onSnapshot?(ADBDevice.parseList(snapshot))
             }
-        } catch { connectionEnded(id: id, message: "手机连接数据异常，正在重新检测…") }
+        } catch { connectionEnded(id: id, message: "Invalid phone connection data. Detecting again…") }
     }
 
     private func connectionEnded(id: UUID, message: String) {

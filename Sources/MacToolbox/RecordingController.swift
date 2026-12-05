@@ -32,7 +32,8 @@ private final class RecordingProgress: @unchecked Sendable {
     }
     var onChange: (() -> Void)?
     private(set) var phase: Phase = .idle
-    private(set) var errorMessage: String?
+    private var errorMessageKey: String?
+    var errorMessage: String? { errorMessageKey.map { L10n.text($0) } }
     private(set) var lastRecording: URL?
     let directory: URL
     private let bridge: URL?
@@ -44,10 +45,10 @@ private final class RecordingProgress: @unchecked Sendable {
     var serial: String? { session?.serial }
     var actionTitle: String {
         switch phase {
-        case .idle: "开始录像"
-        case .preparing: "停止录像 · 准备中…"
-        case .recording: "停止录像 · " + RecordingCommand.elapsedText(Int(ProcessInfo.processInfo.systemUptime - (session?.recordingAt ?? ProcessInfo.processInfo.systemUptime)))
-        case .stopping: "正在保存录像…"
+        case .idle: L10n.text("Start Recording")
+        case .preparing: L10n.text("Stop Recording · Preparing…")
+        case .recording: L10n.format("Stop Recording · %@", RecordingCommand.elapsedText(Int(ProcessInfo.processInfo.systemUptime - (session?.recordingAt ?? ProcessInfo.processInfo.systemUptime))))
+        case .stopping: L10n.text("Saving recording…")
         }
     }
 
@@ -58,7 +59,7 @@ private final class RecordingProgress: @unchecked Sendable {
 
     @discardableResult func start(device: ADBDevice, scrcpy: URL, adb: URL) -> Bool {
         guard canStart, !isActive else { return false }
-        errorMessage = nil
+        errorMessageKey = nil
         let file = RecordingCommand.fileURL(directory: directory, date: Date())
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -66,7 +67,7 @@ private final class RecordingProgress: @unchecked Sendable {
             guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
             Darwin.close(fd)
         } catch {
-            errorMessage = "无法创建录像文件，请检查保存目录和磁盘空间"
+            errorMessageKey = "Could not create the recording. Check the folder and free disk space."
             onChange?()
             return false
         }
@@ -106,7 +107,7 @@ private final class RecordingProgress: @unchecked Sendable {
             try? output.fileHandleForReading.close()
             try? output.fileHandleForWriting.close()
             try? FileManager.default.removeItem(at: file)
-            errorMessage = "无法开始录像，请检查手机连接后重试"
+            errorMessageKey = "Could not start recording. Check the phone connection and retry."
             onChange?()
             return false
         }
@@ -139,7 +140,7 @@ private final class RecordingProgress: @unchecked Sendable {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             NSWorkspace.shared.open(directory)
-        } catch { errorMessage = "无法打开录像文件夹"; onChange?() }
+        } catch { errorMessageKey = "Could not open the recordings folder"; onChange?() }
     }
 
     private func started(id: UUID) {
@@ -153,7 +154,7 @@ private final class RecordingProgress: @unchecked Sendable {
     private func tick(id: UUID) {
         guard let session, session.id == id else { return }
         if phase == .preparing && ProcessInfo.processInfo.systemUptime - session.requestedAt > 15 {
-            errorMessage = "录像未能开始，请检查手机连接后重试"
+            errorMessageKey = "Recording did not start. Check the phone connection and retry."
             stopRecording(unexpected: true)
         }
         onChange?()
@@ -174,11 +175,11 @@ private final class RecordingProgress: @unchecked Sendable {
             let normalExit = (session.process.terminationReason == .exit && session.process.terminationStatus == 0)
                 || (expectedStop && session.process.terminationReason == .uncaughtSignal && session.process.terminationStatus == SIGINT)
             if !expectedStop || self.session?.interrupted == true || !normalExit {
-                errorMessage = errorMessage ?? "录像提前结束，已保留可用部分，请打开录像文件夹查看"
+                errorMessageKey = errorMessageKey ?? "Recording ended early. The playable part was kept in the recordings folder."
             }
         }
         else {
-            errorMessage = "录像未完整保存，请打开录像文件夹查看"
+            errorMessageKey = "Recording was not saved completely. Check the recordings folder."
             let size = (try? FileManager.default.attributesOfItem(atPath: session.file.path)[.size] as? NSNumber)?.intValue ?? 0
             if size <= 32 { try? FileManager.default.removeItem(at: session.file) }
         }

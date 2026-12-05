@@ -19,12 +19,17 @@ import ToolboxCore
         setbuf(stdout,nil)
         NSApplication.shared.setActivationPolicy(.accessory)
         Task { @MainActor in
-            do { try await verify(); print("11 native media/window checks passed"); fixture?.interrupt(); pin?.stop(); exit(0) }
+            do { try await verify(); print("13 native media/window checks passed"); fixture?.interrupt(); pin?.stop(); exit(0) }
             catch { print("FAIL",error); recorder?.stop(); pin?.stop(); fixture?.interrupt(); exit(1) }
         }
         NSApplication.shared.run()
     }
     @MainActor static func verify() async throws {
+        let domain = "MacToolboxFeatureLanguage." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        L10n.defaults = defaults
+        L10n.resourceDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
         let root = URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
         let bridge = root.appendingPathComponent("WindowBridge.dylib")
         let sourceCopy = root.appendingPathComponent("bridge-update-source.dylib")
@@ -113,6 +118,12 @@ while True: time.sleep(0.1)
         let recording = await wait { r.phase == .recording }
         try expect(recording,"Recording readiness not parsed")
         print("PASS recorder rejects duplicate start and parses ready output")
+        let recordingPID = r.processID
+        L10n.selection = .english
+        try expect(r.actionTitle.hasPrefix("Stop Recording · "), "English recording title was not applied")
+        L10n.selection = .simplifiedChinese
+        try expect(r.actionTitle.hasPrefix("停止录像 · ") && r.processID == recordingPID && r.phase == .recording, "Language change interrupted the recording")
+        print("PASS language changes update recording text without restarting its process")
         r.stopRecording(); r.stopRecording()
         let stopped = await wait { !r.isActive }
         try expect(stopped && r.lastRecording != nil && r.errorMessage == nil,"Recording did not finalize valid video")
@@ -121,6 +132,11 @@ while True: time.sleep(0.1)
         let failed = await wait { !r.isActive }
         try expect(failed && r.errorMessage != nil,"Recorder startup failure was hidden")
         print("PASS failed recording returns idle with an error")
+        L10n.selection = .english
+        try expect(r.errorMessage == "Recording was not saved completely. Check the recordings folder.", "Stored recording error did not switch to English")
+        L10n.selection = .simplifiedChinese
+        try expect(r.errorMessage == "录像未完整保存，请打开录像文件夹查看", "Stored recording error did not switch to Chinese")
+        print("PASS cached recording errors follow the current language")
         let partial = root.appendingPathComponent("fake-partial.py")
         try script.replacingOccurrences(of:"while True: time.sleep(0.1)",with:"sys.exit(1)").write(to:partial,atomically:true,encoding:.utf8)
         try FileManager.default.setAttributes([.posixPermissions:0o755],ofItemAtPath:partial.path)

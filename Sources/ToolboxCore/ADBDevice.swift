@@ -15,7 +15,7 @@ public struct ADBDevice: Equatable, Sendable {
     }
 
     public var isUSB: Bool { usbPath != nil && !serial.hasPrefix("emulator-") }
-    public var name: String { model?.replacingOccurrences(of: "_", with: " ") ?? "Android 手机" }
+    public var name: String { model?.replacingOccurrences(of: "_", with: " ") ?? "Android phone" }
 
     public static func parseList(_ text: String) -> [ADBDevice] {
         text.split(whereSeparator: \.isNewline).compactMap { line in

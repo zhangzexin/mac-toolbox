@@ -34,28 +34,42 @@
 import AppKit
 
 @MainActor final class HelloModule: NSObject, ToolModule {
-    let title = "Hello"
-    let summary = "准备就绪"
+    var title: String { L10n.text("Hello") }
+    var summary: String { L10n.text("Ready") }
     var onChange: (() -> Void)?
     func start() { }
     func stop() { }
     func refresh() { }
 
     func makeMenuItems() -> [NSMenuItem] {
-        let item = NSMenuItem(title: "打个招呼", action: #selector(hello(_:)), keyEquivalent: "")
+        let item = NSMenuItem(title: L10n.text("Say Hello"), action: #selector(hello(_:)), keyEquivalent: "")
         item.target = self
         return [item]
     }
 
     @objc private func hello(_ sender: Any?) {
         let alert = NSAlert()
-        alert.messageText = "Hello"
+        alert.messageText = L10n.text("Hello")
         alert.runModal()
     }
 }
 ```
 
 状态变化时调用 `onChange?()`。需要异步保存时，实现 `prepareToQuit()` 和 `hasPendingAction`，完成后再允许退出。`isRecording` 默认关闭，有录像任务的模块可以参与顶部提示。
+
+## 翻译与展示图 · Localization and previews
+
+界面文本使用 `L10n.text("English development key")`，带参数使用 `L10n.format("Connected · %@", deviceName)`。在 `Resources/en.lproj/Localizable.strings` 与 `Resources/zh-Hans.lproj/Localizable.strings` 同时增加键值；上面的模块示例还需添加 `Hello`、`Ready` 和 `Say Hello`。用计算属性生成标题，保存错误键并在显示时翻译，确保用户切换语言后即时更新。保持格式占位符数量和类型一致；核心检查会验证两个语言表的键与占位符。
+
+The app follows the first supported system language, with English fallback. `app.language` stores the per-app override. Language changes rebuild menus and status text without starting, stopping or refreshing modules. Existing mirror windows keep the title selected at their launch.
+
+展示图使用应用本身的菜单、原生开关与演示状态，不读取桌面、真实手机或录像。先运行构建与检查，再在 macOS 上生成新图；动画编码需要 ffmpeg：
+
+```sh
+/bin/bash scripts/render-previews.sh /absolute/path/to/session/outputs/previews
+```
+
+目视检查英文长度、深浅色、开关和录像状态后，将输出的两张 `hero-*.png`、两张 `menu-*.png` 和 `recording-demo.gif` 复制到 `docs/images`。`frames/` 是临时动画帧，不提交。不要把渲染预览描述成真实手机数据或实机操作录像。
 
 ## 约定
 

@@ -11,5 +11,5 @@ xcrun clang -dynamiclib -fobjc-arc -mmacosx-version-min=13.0 Native/WindowBridge
 xcrun swiftc -parse-as-library -target "$(uname -m)-apple-macos13.0" Tests/NativeFeatureChecks/PinFixture.swift -o "$feature_dir/PinFixture"
 toolbox_ffmpeg="$(command -v ffmpeg)"
 "$toolbox_ffmpeg" -v error -y -f lavfi -i color=c=black:s=64x128:r=10 -t 1 -c:v libx264 -pix_fmt yuv420p "$feature_dir/fixture.mp4"
-xcrun swiftc -parse-as-library -target "$(uname -m)-apple-macos13.0" -I "$binary_dir/Modules" Sources/MacToolbox/RecordingController.swift Sources/MacToolbox/WindowPinController.swift Sources/MacToolbox/WindowBridgeEnvironment.swift Sources/MacToolbox/ProcessSupport.swift "$binary_dir"/ToolboxCore.build/*.swift.o Tests/NativeFeatureChecks/main.swift -o "$feature_dir/FeatureChecks"
+xcrun swiftc -parse-as-library -target "$(uname -m)-apple-macos13.0" -I "$binary_dir/Modules" Sources/MacToolbox/Localization.swift Sources/MacToolbox/RecordingController.swift Sources/MacToolbox/WindowPinController.swift Sources/MacToolbox/WindowBridgeEnvironment.swift Sources/MacToolbox/ProcessSupport.swift "$binary_dir"/ToolboxCore.build/*.swift.o Tests/NativeFeatureChecks/main.swift -o "$feature_dir/FeatureChecks"
 exec "$feature_dir/FeatureChecks" "$feature_dir"

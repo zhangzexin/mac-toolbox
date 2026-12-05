@@ -142,7 +142,7 @@ import ToolboxCore
             ("testStaleSnapshotCannotConsumeAnAttemptOrClearHistory", suite.testStaleSnapshotCannotConsumeAnAttemptOrClearHistory),
             ("testExternalUnscopedProcessKeepsItsOriginalPhoneBinding", suite.testExternalUnscopedProcessKeepsItsOriginalPhoneBinding),
             ("testAmbiguousExternalProcessDoesNotDisableManualDeviceChoices", suite.testAmbiguousExternalProcessDoesNotDisableManualDeviceChoices)
-        ] + PlacementChecks.cases + ExternalSessionChecks.cases + ScreenPreferenceChecks.cases + RecordingChecks.cases
+        ] + PlacementChecks.cases + ExternalSessionChecks.cases + ScreenPreferenceChecks.cases + RecordingChecks.cases + LocalizationChecks.cases
         for (name, check) in checks {
             let before = CheckState.failures
             do { try check() } catch { CheckState.failures += 1; print("FAIL \(name): \(error)") }

@@ -2,7 +2,20 @@
 
 [English](README.en.md) · [下载安装](https://github.com/zhangzexin/mac-toolbox/releases/latest) · [参与开发](CONTRIBUTING.md) · [MIT License](LICENSE)
 
-一个原生 macOS 菜单栏工具，首个模块是 Android 手机 USB 自动投屏。
+![Mac 工具箱：USB 自动投屏、快速录像、窗口置顶与布局记忆](docs/images/hero-zh.png)
+
+一个原生 macOS 菜单栏工具，首个模块是 Android 手机 USB 自动投屏。支持简体中文和 English，可继续扩展更多工具。
+
+## 界面预览
+
+<table>
+<tr><th>English · 浅色</th><th>简体中文 · 深色与录像状态</th></tr>
+<tr><td><img src="docs/images/menu-en-light.png" alt="英文菜单，展示 USB 自动投屏、手机屏幕控制、窗口置顶和语言选择" width="340"></td><td><img src="docs/images/menu-zh-dark.png" alt="深色中文菜单，展示录像计时和绿色灰色开关" width="340"></td></tr>
+</table>
+
+图中菜单与开关由应用的原生控件生成，设备和录像状态为演示数据。
+
+![一键录像的开始、计时和保存状态演示](docs/images/recording-demo.gif)
 
 ## 快速安装
 
@@ -33,6 +46,7 @@ shasum -a 256 -c SHA256SUMS.txt
 - **立即投屏**：关闭自动投屏时也能手动启动。
 - **重新检测连接**：修复连接或安装依赖后可重新检查。
 - **登录时启动**：默认关闭，开启后由 macOS 登录项管理；需要系统批准时菜单会提供入口。
+- **语言**：默认跟随系统，也可选择“简体中文”或“English”，自动记住选择。切换即时更新工具菜单和状态提示；后续打开的投屏窗口标题使用所选语言。
 
 关闭自动投屏不会关闭已有窗口。手动关闭投屏后，同一连接不会反复弹窗；重新连接 USB 后才会再次自动启动。退出工具箱会先完成录像保存，再恢复由工具箱熄灭的手机屏幕；正在使用的投屏窗口保留。
 

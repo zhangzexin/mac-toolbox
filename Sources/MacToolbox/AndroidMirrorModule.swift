@@ -2,7 +2,7 @@ import AppKit
 import ToolboxCore
 
 @MainActor final class AndroidMirrorModule: NSObject, ToolModule {
-    let title = "Android 投屏"
+    var title: String { L10n.text("Android Mirroring") }
     var onChange: (() -> Void)?
     private let defaults: UserDefaults
     private let placements: WindowPlacementObserver
@@ -42,20 +42,20 @@ import ToolboxCore
     private var launchableDevices: [ADBDevice] { readyDevices.filter { !occupied.contains($0.serial) && !retiring.contains($0.serial) } }
 
     var summary: String {
-        if paths.adb == nil { return "未找到 Android 调试工具" }
-        if paths.scrcpy == nil { return "未找到 scrcpy，请先安装" }
-        if let monitorMessage { return monitorMessage }
-        if let launchMessage { return launchMessage }
+        if paths.adb == nil { return L10n.text("Android tools not found") }
+        if paths.scrcpy == nil { return L10n.text("scrcpy not found. Please install it first.") }
+        if let monitorMessage { return L10n.text(monitorMessage) }
+        if let launchMessage { return L10n.text(launchMessage) }
         if let message = recorder.errorMessage { return message }
         if let message = pinning.errorMessage { return message }
         if let message = screenPower.errorMessage { return message }
-        if screenPower.isApplyingPower { return "正在切换手机屏幕…" }
-        if usbDevices.contains(where: { $0.state == .unauthorized }) { return "请在手机上允许 USB 调试" }
-        if readyDevices.contains(where: { retiring.contains($0.serial) }) { return "正在等待上一次投屏结束…" }
-        if let active = readyDevices.first(where: { occupied.contains($0.serial) }) { return "投屏中 · \(active.name)" }
-        if let ready = readyDevices.first { return "已连接 · \(ready.name)" }
-        if !usbDevices.isEmpty { return "手机尚未就绪，请检查连接" }
-        return "等待 USB 手机连接"
+        if screenPower.isApplyingPower { return L10n.text("Changing phone screen power…") }
+        if usbDevices.contains(where: { $0.state == .unauthorized }) { return L10n.text("Allow USB debugging on your phone") }
+        if readyDevices.contains(where: { retiring.contains($0.serial) }) { return L10n.text("Waiting for the previous mirror to close…") }
+        if let active = readyDevices.first(where: { occupied.contains($0.serial) }) { return L10n.format("Mirroring · %@", L10n.deviceName(active)) }
+        if let ready = readyDevices.first { return L10n.format("Connected · %@", L10n.deviceName(ready)) }
+        if !usbDevices.isEmpty { return L10n.text("Phone not ready. Check the connection.") }
+        return L10n.text("Waiting for a USB phone")
     }
 
     init(defaults: UserDefaults = .standard, screenPower: PhoneScreenController? = nil, recorder: RecordingController? = nil, pinning: WindowPinController? = nil, bridge: URL? = Bundle.main.url(forResource: "WindowBridge", withExtension: "dylib")) {
@@ -138,7 +138,7 @@ import ToolboxCore
         let process = Process()
         process.executableURL = scrcpy
         let placement = placements.restoredPlacement(for: device.serial)
-        process.arguments = ScrcpyCommand.arguments(for: device, placement: placement)
+        process.arguments = ScrcpyCommand.arguments(for: device, placement: placement, windowTitle: L10n.format("Android Mirror · %@", L10n.deviceName(device)))
         process.environment = WindowBridgeEnvironment.applying(to: ToolPaths.environment(adb: adb), bridge: bridge, pin: alwaysOnTop)
         // No terminal session or retained device logs. The mirror survives the
         // menu app quitting because its output is not attached to an app pipe.
@@ -154,7 +154,7 @@ import ToolboxCore
                 self.occupied.remove(serial)
                 let wasRetiring = self.retiring.remove(serial) != nil
                 if code != 0 && !wasRetiring && self.snapshotIsCurrent && self.devices.contains(where: { $0.serial == serial && $0.state == .device }) {
-                    self.launchMessage = "投屏已结束，可点“立即投屏”重试"
+                    self.launchMessage = "Mirror ended. Choose Mirror Now to retry."
                 }
                 self.evaluate()
             }
@@ -167,7 +167,7 @@ import ToolboxCore
             syncWindowBindings(external.bindings)
             syncScreenPower(external.bindings)
             launchMessage = nil
-        } catch { launchMessage = "无法启动投屏，请点“立即投屏”重试" }
+        } catch { launchMessage = "Could not start mirroring. Choose Mirror Now to retry." }
     }
 
     @objc private func toggleAuto(_ sender: IOSStyleSwitch) {
@@ -193,12 +193,12 @@ import ToolboxCore
         var index = 0
         if candidates.count > 1 {
             let alert = NSAlert()
-            alert.messageText = "选择要录像的手机"
+            alert.messageText = L10n.text("Choose a phone to record")
             let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 28))
-            picker.addItems(withTitles: candidates.map(\.name))
+            picker.addItems(withTitles: candidates.map { L10n.deviceName($0) })
             alert.accessoryView = picker
-            alert.addButton(withTitle: "开始录像")
-            alert.addButton(withTitle: "取消")
+            alert.addButton(withTitle: L10n.text("Start Recording"))
+            alert.addButton(withTitle: L10n.text("Cancel"))
             NSApp.activate(ignoringOtherApps: true)
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             index = picker.indexOfSelectedItem
@@ -268,12 +268,12 @@ import ToolboxCore
         var selection = 0
         if candidates.count > 1 {
             let alert = NSAlert()
-            alert.messageText = "选择要投屏的手机"
+            alert.messageText = L10n.text("Choose a phone to mirror")
             let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 28))
-            picker.addItems(withTitles: candidates.map(\.name))
+            picker.addItems(withTitles: candidates.map { L10n.deviceName($0) })
             alert.accessoryView = picker
-            alert.addButton(withTitle: "投屏")
-            alert.addButton(withTitle: "取消")
+            alert.addButton(withTitle: L10n.text("Mirror"))
+            alert.addButton(withTitle: L10n.text("Cancel"))
             NSApp.activate(ignoringOtherApps: true)
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             selection = picker.indexOfSelectedItem
@@ -292,15 +292,15 @@ import ToolboxCore
     }
 
     func makeMenuItems() -> [NSMenuItem] {
-        let switchView = SwitchMenuView(title: "USB 自动投屏", isOn: autoEnabled, identifier: "android.autoMirror", target: self, action: #selector(toggleAuto(_:)))
+        let switchView = SwitchMenuView(title: L10n.text("USB auto mirroring"), isOn: autoEnabled, identifier: "android.autoMirror", target: self, action: #selector(toggleAuto(_:)))
         toggleView = switchView
         let switchItem = NSMenuItem()
         switchItem.view = switchView
-        let screenView = SwitchMenuView(title: "投屏时关闭手机屏幕", isOn: turnScreenOff, identifier: "android.screenOff", target: self, action: #selector(toggleScreenOff(_:)))
+        let screenView = SwitchMenuView(title: L10n.text("Turn off phone screen"), isOn: turnScreenOff, identifier: "android.screenOff", target: self, action: #selector(toggleScreenOff(_:)))
         screenToggleView = screenView
         let screenItem = NSMenuItem()
         screenItem.view = screenView
-        let pinView = SwitchMenuView(title: "投屏窗口置顶", isOn: alwaysOnTop, identifier: "android.alwaysOnTop", target: self, action: #selector(togglePin(_:)))
+        let pinView = SwitchMenuView(title: L10n.text("Keep mirror window on top"), isOn: alwaysOnTop, identifier: "android.alwaysOnTop", target: self, action: #selector(togglePin(_:)))
         pinToggleView = pinView
         let pinItem = NSMenuItem()
         pinItem.view = pinView
@@ -313,20 +313,20 @@ import ToolboxCore
         record.target = self
         recordItem = record
         items.append(record)
-        let folder = NSMenuItem(title: "打开录像文件夹", action: #selector(openRecordings(_:)), keyEquivalent: "")
+        let folder = NSMenuItem(title: L10n.text("Open Recordings Folder"), action: #selector(openRecordings(_:)), keyEquivalent: "")
         folder.target = self
         folder.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
         items.append(folder)
-        let recent = NSMenuItem(title: "显示上次录像", action: #selector(revealLastRecording(_:)), keyEquivalent: "")
+        let recent = NSMenuItem(title: L10n.text("Show Last Recording"), action: #selector(revealLastRecording(_:)), keyEquivalent: "")
         recent.target = self
         lastRecordingItem = recent
         items.append(recent)
-        let launch = NSMenuItem(title: "立即投屏", action: #selector(launchManually(_:)), keyEquivalent: "")
+        let launch = NSMenuItem(title: L10n.text("Mirror Now"), action: #selector(launchManually(_:)), keyEquivalent: "")
         launch.target = self
         launch.image = NSImage(systemSymbolName: "iphone", accessibilityDescription: nil)
         launchItem = launch
         items.append(launch)
-        let reconnectItem = NSMenuItem(title: "重新检测连接", action: #selector(reconnect(_:)), keyEquivalent: "")
+        let reconnectItem = NSMenuItem(title: L10n.text("Detect Connection Again"), action: #selector(reconnect(_:)), keyEquivalent: "")
         reconnectItem.target = self
         items.append(reconnectItem)
         updatePresentation()
@@ -342,7 +342,7 @@ import ToolboxCore
         recordItem?.image = NSImage(systemSymbolName: recorder.isActive ? "stop.circle.fill" : "record.circle", accessibilityDescription: nil)?.withSymbolConfiguration(.init(paletteColors: [.systemRed]))
         lastRecordingItem?.isHidden = recorder.lastRecording == nil
         stateItem?.title = summary
-        launchItem?.title = launchableDevices.count > 1 ? "立即投屏…" : "立即投屏"
+        launchItem?.title = launchableDevices.count > 1 ? L10n.text("Mirror Now…") : L10n.text("Mirror Now")
         launchItem?.isEnabled = paths.scrcpy != nil && paths.adb != nil && !launchableDevices.isEmpty
         onChange?()
     }

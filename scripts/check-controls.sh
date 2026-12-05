@@ -7,6 +7,7 @@ binary_dir="$(/bin/bash scripts/swift.sh build --show-bin-path)"
 xcrun swiftc -parse-as-library -target "$(uname -m)-apple-macos13.0" \
     -I "$binary_dir/Modules" \
     Sources/MacToolbox/ToolModule.swift Sources/MacToolbox/IOSStyleSwitch.swift \
+    Sources/MacToolbox/Localization.swift Sources/MacToolbox/AppDelegate.swift \
     Sources/MacToolbox/AndroidMirrorModule.swift Sources/MacToolbox/ProcessSupport.swift \
     Sources/MacToolbox/PhoneScreenController.swift \
     Sources/MacToolbox/RecordingController.swift Sources/MacToolbox/WindowPinController.swift Sources/MacToolbox/WindowBridgeEnvironment.swift \

@@ -2,7 +2,9 @@
 
 [中文](README.md) · [Download](https://github.com/zhangzexin/mac-toolbox/releases/latest) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
 
-A native macOS menu bar toolbox for [scrcpy](https://github.com/Genymobile/scrcpy), built with Swift and AppKit. The interface is currently in Simplified Chinese.
+![Mac Toolbox: USB auto mirroring, one-click recording and pinned mirror windows](docs/images/hero-en.png)
+
+A native macOS menu bar toolbox for [scrcpy](https://github.com/Genymobile/scrcpy), built with Swift and AppKit. Available in **English and Simplified Chinese**.
 
 ## Features
 
@@ -12,9 +14,23 @@ A native macOS menu bar toolbox for [scrcpy](https://github.com/Genymobile/scrcp
 - Start/stop silent MP4 recording, with a red menu bar indicator and elapsed time.
 - Remember each phone's window position and size across displays.
 - Optional launch at login through macOS login items.
+- Follow the system language, or switch between English and 简体中文 in the menu.
 - Add independent tools through `ToolModule`.
 
 Green/right switches are ON; gray/left switches are OFF. There is no Dock icon.
+
+## Interface preview
+
+<table>
+<tr><th>English · Light</th><th>简体中文 · Dark / Recording</th></tr>
+<tr><td><img src="docs/images/menu-en-light.png" alt="English menu with USB auto mirroring, phone display power, window pinning and language selection" width="340"></td><td><img src="docs/images/menu-zh-dark.png" alt="Chinese dark menu with recording timer and green/gray switches" width="340"></td></tr>
+</table>
+
+Previews are rendered from the app's native controls using demo device and recording states.
+
+![Recording action: start, elapsed time and saving](docs/images/recording-demo.gif)
+
+Choose **Language → English / 简体中文 / Follow System**. The choice is saved, and menus, statuses and errors update immediately. New mirror window titles use the selected language. Switching languages keeps mirroring and recording running. Unsupported system languages fall back to English; Chinese language variants use Simplified Chinese.
 
 ## Install
 

@@ -18,6 +18,7 @@ mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 /usr/bin/install -m 755 "$binary_dir/MacToolbox" "$bundle/Contents/MacOS/MacToolbox"
 cp Resources/Info.plist "$bundle/Contents/Info.plist"
 cp Resources/PhoneScreenPower.jar "$bundle/Contents/Resources/PhoneScreenPower.jar"
+cp -R Resources/en.lproj Resources/zh-Hans.lproj "$bundle/Contents/Resources/"
 cp LICENSE "$bundle/Contents/Resources/LICENSE.txt"
 cp THIRD_PARTY_NOTICES.md "$bundle/Contents/Resources/THIRD_PARTY_NOTICES.md"
 xcrun clang -dynamiclib -fobjc-arc -mmacosx-version-min=13.0 Native/WindowBridge.m -framework AppKit \

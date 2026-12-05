@@ -14,7 +14,8 @@ import ToolboxCore
     }
     private struct RemoteFiles { let helper: String; let server: String }
     var onChange: (() -> Void)?
-    private(set) var errorMessage: String?
+    private var errorMessageKey: String?
+    var errorMessage: String? { errorMessageKey.map { L10n.text($0) } }
     var isBusy: Bool { worker != nil }
     var isApplyingPower: Bool { applying != nil || pending.values.contains(where: \.isPower) }
     private let helper: URL?
@@ -88,7 +89,7 @@ import ToolboxCore
 
     private func enqueue(_ changes: [String: Bool]) {
         guard !changes.isEmpty else { return }
-        errorMessage = nil
+        errorMessageKey = nil
         pending.merge(changes.mapValues { .power($0) }, uniquingKeysWith: { _, latest in latest })
         startWorker()
         onChange?()
@@ -113,7 +114,7 @@ import ToolboxCore
             let success = await apply(serial: serial, action: action)
             applying = nil
             if case .power(let off) = action { policy.completed(serial: serial, turnScreenOff: off, success: success) }
-            if !success { errorMessage = "手机屏幕设置未生效，请检查 USB 连接后重新切换" }
+            if !success { errorMessageKey = "Phone screen setting failed. Check USB and toggle again." }
             if !quitting {
                 let changes = policy.update(sessions: sessions, readySerials: readySerials, turnScreenOff: turnScreenOff)
                 pending.merge(changes.mapValues { .power($0) }, uniquingKeysWith: { _, latest in latest })

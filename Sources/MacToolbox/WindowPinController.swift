@@ -5,7 +5,7 @@ import AppKit
     var onChange: (() -> Void)?
     private(set) var unsupportedPIDs: Set<Int32> = []
     var isBusy: Bool { !tasks.isEmpty }
-    var errorMessage: String? { enabled && !unsupportedPIDs.isEmpty ? "当前窗口需重新打开投屏后才能置顶" : nil }
+    var errorMessage: String? { enabled && !unsupportedPIDs.isEmpty ? L10n.text("Reopen this mirror window to enable pinning") : nil }
     private var sessions: [Int32: String] = [:]
     private var enabled = false
     private var applied: [Int32: Bool] = [:]

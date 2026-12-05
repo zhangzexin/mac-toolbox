@@ -10,6 +10,17 @@ import Foundation
 }
 @MainActor final class NoAction: NSObject { @objc func change(_ sender: IOSStyleSwitch) { } }
 
+@MainActor final class LanguageLifecycleProbe: ToolModule {
+    let title = "Probe"
+    let summary = ""
+    var onChange: (() -> Void)?
+    var lifecycleCalls = 0
+    func start() { lifecycleCalls += 1 }
+    func stop() { lifecycleCalls += 1 }
+    func refresh() { lifecycleCalls += 1 }
+    func makeMenuItems() -> [NSMenuItem] { [] }
+}
+
 @main struct ControlVerification {
     @MainActor static func main() throws {
         let app = NSApplication.shared
@@ -17,6 +28,9 @@ import Foundation
         let domain = "MacToolboxUIVerification." + UUID().uuidString
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
+        L10n.defaults = defaults
+        L10n.resourceDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
+        L10n.selection = .simplifiedChinese
         let module = AndroidMirrorModule(defaults: defaults)
         defer { module.stop() }
         let items = module.makeMenuItems()
@@ -105,7 +119,27 @@ import Foundation
         } else { print("PASS final drag release position") }
         regressionWindow.orderOut(nil)
         if regressionFailures != 0 { exit(1) }
-        guard CommandLine.arguments.count > 1 else { print("9 native control checks passed"); return }
+        let probe = LanguageLifecycleProbe()
+        let host = AppDelegate(modules: [module, probe])
+        host.rebuildMenu()
+        for (language, header, label) in [("en", "Mac Toolbox", "USB auto mirroring"), ("zh-Hans", "Mac 工具箱", "USB 自动投屏")] {
+            let languageMenu = host.menu.items.first { $0.identifier?.rawValue == "app.language" }!.submenu!
+            let choice = languageMenu.items.first { ($0.representedObject as? String) == language }!
+            precondition(app.sendAction(choice.action!, to: choice.target, from: choice))
+            precondition(defaults.string(forKey: "app.language") == language)
+            precondition(host.menu.items.first?.title == header)
+            let switchView = host.menu.items.compactMap(\.view).compactMap { $0 as? SwitchMenuView }.first!
+            precondition(switchView.toggle.accessibilityLabel() == label)
+            for row in host.menu.items.compactMap(\.view).compactMap({ $0 as? SwitchMenuView }) {
+                for text in row.subviews.compactMap({ $0 as? NSTextField }) {
+                    precondition(text.stringValue.size(withAttributes: [.font: text.font!]).width <= text.frame.width)
+                }
+            }
+            precondition(host.menu.items.first { $0.identifier?.rawValue == "app.language" }!.submenu!.items.first { ($0.representedObject as? String) == language }!.state == .on)
+        }
+        precondition(probe.lifecycleCalls == 0)
+        print("PASS language menu persists selection and updates all native rows without tool lifecycle calls")
+        guard CommandLine.arguments.count > 1 else { print("10 native control checks passed"); return }
         let canvas = PreviewBackground(frame: NSRect(x: 0, y: 0, width: 320, height: 104))
         let on = SwitchMenuView(title: "USB 自动投屏", isOn: true, identifier: "preview.on", target: noop, action: #selector(NoAction.change(_:)))
         on.frame.origin = NSPoint(x: 10, y: 56)

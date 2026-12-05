@@ -1,9 +1,10 @@
 import AppKit
 import ServiceManagement
+import ToolboxCore
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
-    private let menu = NSMenu()
+    let menu = NSMenu()
     private var modules: [any ToolModule]
     private weak var loginSwitchView: SwitchMenuView?
     private weak var loginMessageItem: NSMenuItem?
@@ -23,9 +24,9 @@ import ServiceManagement
         }
         NSApp.setActivationPolicy(.accessory)
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "Mac 工具箱")
+        item.button?.image = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: L10n.text("Mac Toolbox"))
         item.button?.image?.isTemplate = true
-        item.button?.setAccessibilityLabel("Mac 工具箱")
+        item.button?.setAccessibilityLabel(L10n.text("Mac Toolbox"))
         item.button?.setAccessibilityIdentifier("macToolbox.statusItem")
         item.menu = menu
         menu.delegate = self
@@ -72,16 +73,17 @@ import ServiceManagement
 
     private func updateStatus() {
         let recording = modules.contains(where: \.isRecording)
-        let symbol = NSImage(systemSymbolName: recording ? "record.circle.fill" : "square.grid.2x2", accessibilityDescription: recording ? "正在录像" : "Mac 工具箱")
+        let symbol = NSImage(systemSymbolName: recording ? "record.circle.fill" : "square.grid.2x2", accessibilityDescription: L10n.text(recording ? "Recording" : "Mac Toolbox"))
         statusItem?.button?.image = recording ? symbol?.withSymbolConfiguration(.init(paletteColors: [.systemRed])) : symbol
         statusItem?.button?.image?.isTemplate = !recording
-        statusItem?.button?.toolTip = (recording ? "Mac 工具箱 · 正在录像\n" : "Mac 工具箱\n") + modules.map { "\($0.title)：\($0.summary)" }.joined(separator: "\n")
+        statusItem?.button?.setAccessibilityLabel(L10n.text(recording ? "Mac Toolbox · Recording" : "Mac Toolbox"))
+        statusItem?.button?.toolTip = L10n.text(recording ? "Mac Toolbox · Recording" : "Mac Toolbox") + "\n" + modules.map { L10n.format("%@: %@", $0.title, $0.summary) }.joined(separator: "\n")
     }
 
-    private func rebuildMenu() {
+    func rebuildMenu() {
         menu.removeAllItems()
-        let header = NSMenuItem(title: "Mac 工具箱", action: nil, keyEquivalent: "")
-        header.attributedTitle = NSAttributedString(string: "Mac 工具箱", attributes: [.font: NSFont.boldSystemFont(ofSize: 14)])
+        let header = NSMenuItem(title: L10n.text("Mac Toolbox"), action: nil, keyEquivalent: "")
+        header.attributedTitle = NSAttributedString(string: L10n.text("Mac Toolbox"), attributes: [.font: NSFont.boldSystemFont(ofSize: 14)])
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
@@ -93,7 +95,7 @@ import ServiceManagement
             module.makeMenuItems().forEach { menu.addItem($0) }
             menu.addItem(.separator())
         }
-        let view = SwitchMenuView(title: "登录时启动", isOn: SMAppService.mainApp.status == .enabled, identifier: "app.launchAtLogin", target: self, action: #selector(toggleLogin(_:)))
+        let view = SwitchMenuView(title: L10n.text("Launch at login"), isOn: SMAppService.mainApp.status == .enabled, identifier: "app.launchAtLogin", target: self, action: #selector(toggleLogin(_:)))
         loginSwitchView = view
         let login = NSMenuItem()
         login.view = view
@@ -103,17 +105,46 @@ import ServiceManagement
         loginMessage.isHidden = loginStatusText.isEmpty
         loginMessageItem = loginMessage
         menu.addItem(loginMessage)
-        let about = NSMenuItem(title: "关于 Mac 工具箱…", action: #selector(showAbout(_:)), keyEquivalent: "")
+        menu.addItem(makeLanguageMenu())
+        let about = NSMenuItem(title: L10n.text("About Mac Toolbox…"), action: #selector(showAbout(_:)), keyEquivalent: "")
         about.target = self
         menu.addItem(about)
-        let quit = NSMenuItem(title: "退出 Mac 工具箱", action: #selector(quit(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: L10n.text("Quit Mac Toolbox"), action: #selector(quit(_:)), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
     }
 
     private var loginStatusText: String {
-        if let loginError { return loginError }
-        return SMAppService.mainApp.status == .requiresApproval ? "点此在系统设置中允许登录启动…" : ""
+        if let loginError { return L10n.text(loginError) }
+        return SMAppService.mainApp.status == .requiresApproval ? L10n.text("Allow launch at login in System Settings…") : ""
+    }
+
+    private func makeLanguageMenu() -> NSMenuItem {
+        let item = NSMenuItem(title: L10n.text("Language"), action: nil, keyEquivalent: "")
+        item.identifier = .init("app.language")
+        let submenu = NSMenu()
+        for language in AppLanguage.allCases {
+            let title: String
+            switch language {
+            case .system: title = L10n.text("Follow System")
+            case .english: title = "English"
+            case .simplifiedChinese: title = "简体中文"
+            }
+            let choice = NSMenuItem(title: title, action: #selector(chooseLanguage(_:)), keyEquivalent: "")
+            choice.target = self
+            choice.representedObject = language.rawValue
+            choice.state = L10n.selection == language ? .on : .off
+            submenu.addItem(choice)
+        }
+        item.submenu = submenu
+        return item
+    }
+
+    @objc private func chooseLanguage(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String, let language = AppLanguage(rawValue: value) else { return }
+        L10n.selection = language
+        rebuildMenu()
+        updateStatus()
     }
 
     @objc private func toggleLogin(_ sender: IOSStyleSwitch) {
@@ -121,7 +152,7 @@ import ServiceManagement
             if sender.state == .on { try SMAppService.mainApp.register() }
             else { try SMAppService.mainApp.unregister() }
             loginError = nil
-        } catch { loginError = "登录启动未更新，点此查看系统设置…" }
+        } catch { loginError = "Login item did not update. Open System Settings…" }
         loginSwitchView?.setState(isOn: SMAppService.mainApp.status == .enabled)
         loginMessageItem?.title = loginStatusText
         loginMessageItem?.isHidden = loginStatusText.isEmpty
@@ -131,7 +162,7 @@ import ServiceManagement
     @objc private func showAbout(_ sender: Any?) {
         NSApp.activate(ignoringOtherApps: true)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "Mac 工具箱", .applicationVersion: version, .credits: NSAttributedString(string: "USB 自动投屏 · 可扩展的菜单栏工具")])
+        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: L10n.text("Mac Toolbox"), .applicationVersion: version, .credits: NSAttributedString(string: L10n.text("USB auto mirroring · Extensible menu bar tools"))])
     }
     @objc private func quit(_ sender: Any?) { NSApp.terminate(nil) }
 }

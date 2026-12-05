@@ -1,8 +1,8 @@
 import Foundation
 
 public enum ScrcpyCommand {
-    public static func arguments(for device: ADBDevice, placement: WindowPlacement? = nil) -> [String] {
-        var arguments = ["--serial", device.serial, "--window-title", "Android 投屏 · \(device.name)"]
+    public static func arguments(for device: ADBDevice, placement: WindowPlacement? = nil, windowTitle: String? = nil) -> [String] {
+        var arguments = ["--serial", device.serial, "--window-title", windowTitle ?? "Android Mirror · \(device.name)"]
         if let placement, placement.isUsable {
             arguments += ["--window-x", String(placement.x), "--window-y", String(placement.y),
                           "--window-width", String(placement.width), "--window-height", String(placement.height)]
